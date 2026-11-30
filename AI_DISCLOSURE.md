@@ -21,7 +21,7 @@ is itself one of the results we want to share (see the planned paper on AI-assis
   reading problem);
 - did not review the code line by line. He reviewed its behaviour: he read the decision log and the test descriptions for each change, ran every version on his own national data on his own computer (Windows) and in QGIS, reported failures, and accepted a change only after the full test suite and the mutation check passed. The authors take responsibility for the published code.
 
-**Co-authors (humans):** Milan Koreň, František Chudý, Julián Tomaštík and Miroslav Kardoš (Department of Forest Resource Planning and Informatics, Technical University in Zvolen) work in GIS and forest mapping. In consultations with them the practical problems were identified that this work then solved with the AI assistant.
+**Co-authors (humans):** Milan Koreň, František Chudý, Julián Tomaštík and Miroslav Kardoš (Department of Forest Resource Planning and Informatics, Faculty of Forestry, Technical University in Zvolen) work in GIS and forest mapping. In consultations with them the practical problems were identified that this work then solved with the AI assistant.
 
 **AI assistant:**
 - wrote the code, the tests and the documentation;
