@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 — unreleased
+- The lowest source level is stored as GDAL metadata of the tile table (`ESRI_TILECACHE_SOURCE_ZOOM_FROM`), no
+  longer in a table of our own: with any extra table in the GeoPackage, GDAL 3.13.1 (QGIS 3.44.12) reported no CRS
+  for the raster. Files of 0.1.1 (table `esri_tilecache_source_levels`) are still read; converting them again
+  removes the problem. New test and 5 new mutations (21 in all, all caught).
+- `overviews.py`: SQL table names quoted, no silent errors; `geopackage.py`: a missing EPSG definition is logged.
+
 ## 0.1.1 — 2026-11-24
 Documentation and testing only; the conversion is unchanged.
 - State of the art corrected: tpkutils (open source) reads Compact V1 `.tpk` in Web Mercator into MBTiles; what this
