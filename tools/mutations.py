@@ -34,6 +34,17 @@ MUTATIONS = [
     ("partial GeoPackage left after an error", P + "convert.py", "            target.unlink()", "            pass"),
     ("elevation pyramid includes NoData", P + "overviews.py", "            a[a == data_null] = np.nan\n", "            pass\n"),
     ("elevation pyramid starts at ×4", P + "overviews.py", "start = 2 if is_elev else 4", "start = 4"),
+    ("source levels in a table of our own (GDAL 3.13.1 loses the CRS)", P + "overviews.py",
+     "    con.executescript(_METADATA_DDL)\n",
+     '    con.executescript(_METADATA_DDL + "CREATE TABLE IF NOT EXISTS esri_tilecache_source_levels (t TEXT);")\n'),
+    ("source levels in the metadata not read", P + "overviews.py",
+     "        if hit:\n            return int(hit.group(1))", "        if False:\n            return 0"),
+    ("a second record adds another metadata row", P + "overviews.py", "    if row is None:", "    if True:"),
+    ("metadata written by GDAL replaced", P + "overviews.py",
+     '        xml = xml.replace("<Metadata>", "<Metadata>" + item, 1)',
+     '        xml = f"<GDALMultiDomainMetadata><Metadata>{item}</Metadata></GDALMultiDomainMetadata>"'),
+    ("table of esri-tilecache 0.1.1 ignored", P + "overviews.py",
+     "        for name, sql in _LEGACY_SOURCE_LEVEL_LOOKUPS:", "        for name, sql in ():"),
 ]
 only = sys.argv[1] if len(sys.argv) > 1 else ""
 survived = 0
