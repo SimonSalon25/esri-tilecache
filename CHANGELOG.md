@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2 — unreleased
+## 0.1.2 — 2026-11-30
 - The lowest source level is stored as GDAL metadata of the tile table (`ESRI_TILECACHE_SOURCE_ZOOM_FROM`), no
   longer in a table of our own: with any extra table in the GeoPackage, GDAL 3.13.1 (QGIS 3.44.12) reported no CRS
   for the raster. Files of 0.1.1 (table `esri_tilecache_source_levels`) are still read; converting them again
