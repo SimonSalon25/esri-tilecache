@@ -6,7 +6,8 @@ purpose and the suite must fail — a test that passes on broken code guards not
    tiles are byte-identical (no re-encoding), a missing tile is transparent;
 3. exploded folder → GeoPackage;
 4. two Esri levels: the coarse one is a ×2 overview with the original bytes, the pyramid continues below and
-   never overwrites source levels;
+   never overwrites source levels; the source levels are GDAL metadata (no extra table: GDAL 3.13.1 then loses
+   the CRS), older files with a table still work;
 5. Esri samples (Apache 2.0): all valid tiles byte for byte at their place; invalid tiles counted and rebuilt;
 6. LERC elevation → float32 gridded coverage within the LERC error, hole = NoData, mean-value pyramid;
 7. .vtpk → MBTiles: MVT bytes, TMS rows, metadata, style; GDAL reads points at the right place; non-Web
@@ -121,6 +122,47 @@ def test_4_multi_level_and_overviews(tmp_path):
     etc.delete_overviews(tmp_path / "m.gpkg", "map")
     assert _blob(tmp_path / "m.gpkg", "map", zc, 0, 0) == levels[0][(s.R0 // 2, s.C0 // 2)]
     assert not etc.has_overviews(tmp_path / "m.gpkg", "map")
+
+
+def test_4b_source_levels_as_metadata(tmp_path):
+    """The source levels are GDAL metadata of the table, not a table of our own: with any extra table in the file
+    GDAL 3.13.1 (QGIS 3.44.12) reports no CRS for the raster. Older files keep working."""
+    s.multi_level(tmp_path / "m.tpk", n=8)
+    r = etc.to_geopackage(tmp_path / "m.tpk", tmp_path / "m.gpkg", "map")
+    zf, zc = r["gpkg_levels"][1], r["gpkg_levels"][0]
+    con = sqlite3.connect(tmp_path / "m.gpkg")
+    tables = {n for (n,) in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    con.close()
+    assert {t for t in tables if not t.startswith(("gpkg_", "sqlite_", "rtree_"))} == {"map"}, tables
+    with rasterio.open(tmp_path / "m.gpkg") as ds:
+        assert ds.tags()[etc.overviews.SOURCE_ZOOM_KEY] == str(zc) and ds.crs is not None
+    assert etc.source_zoom(tmp_path / "m.gpkg", "map") == zc
+    con = sqlite3.connect(tmp_path / "m.gpkg")                    # a second record replaces the first one
+    etc.overviews.record_source_levels(con, "map", zf)
+    con.commit()
+    n = con.execute("SELECT count(*) FROM gpkg_metadata_reference WHERE table_name='map'").fetchone()[0]
+    con.close()
+    assert n == 1 and etc.source_zoom(tmp_path / "m.gpkg", "map") == zf
+    con = sqlite3.connect(tmp_path / "m.gpkg")                    # metadata GDAL wrote is kept
+    con.execute("UPDATE gpkg_metadata SET metadata='<GDALMultiDomainMetadata><Metadata><MDI key=\"OTHER\">x</MDI>"
+                "</Metadata></GDALMultiDomainMetadata>'")
+    etc.overviews.record_source_levels(con, "map", zc)
+    con.commit()
+    xml = con.execute("SELECT metadata FROM gpkg_metadata").fetchone()[0]
+    con.close()
+    assert '<MDI key="OTHER">x</MDI>' in xml and etc.source_zoom(tmp_path / "m.gpkg", "map") == zc
+    con = sqlite3.connect(tmp_path / "m.gpkg")                    # a file of 0.1.1: the table of our own
+    con.execute("DELETE FROM gpkg_metadata_reference")
+    con.execute("CREATE TABLE esri_tilecache_source_levels (table_name TEXT PRIMARY KEY, zoom_from INTEGER NOT NULL)")
+    con.execute("INSERT INTO esri_tilecache_source_levels VALUES ('map', ?)", (zc,))
+    con.commit()
+    con.close()
+    assert etc.source_zoom(tmp_path / "m.gpkg", "map") == zc
+    con = sqlite3.connect(tmp_path / "m.gpkg")                    # no record at all: only the finest level
+    con.execute("DROP TABLE esri_tilecache_source_levels")
+    con.commit()
+    con.close()
+    assert etc.source_zoom(tmp_path / "m.gpkg", "map") == zf
 
 
 def _all_tiles(cache):
