@@ -49,9 +49,12 @@ The GeoPackage tile matrix follows what GDAL writes: level Z has a 2^Z × 2^Z ma
 the Esri tile grid, so every source tile maps to exactly one GeoPackage tile and no tile is resampled. The real
 data extent (from the tile indexes, not from tile data) goes to `gpkg_contents`, from which GDAL derives the raster
 size. Multi-level caches are kept as far as the levels form a chain with a resolution ratio of exactly 2 from the
-finest level up; coarser source levels become overviews with their original bytes. A table
-`esri_tilecache_source_levels` records which levels are source data so that overview building never overwrites or
-deletes them.
+finest level up; coarser source levels become overviews with their original bytes. The lowest
+source level is recorded as GDAL metadata of the tile table (item `ESRI_TILECACHE_SOURCE_ZOOM_FROM`, GeoPackage
+metadata extension) so that overview building never overwrites or deletes source data. Versions up to 0.1.1 used
+a table of their own (`esri_tilecache_source_levels`, still read); with any extra table in the file, GDAL 3.13.1
+in QGIS 3.44.12 reported no CRS for the raster (found in a test on Windows on 30 November 2026; QGIS 4.4.0 with
+GDAL 3.13.3 was not affected).
 
 ## 4. Overviews
 
